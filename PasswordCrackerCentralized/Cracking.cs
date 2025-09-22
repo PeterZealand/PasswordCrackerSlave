@@ -36,31 +36,26 @@ namespace PasswordCrackerCentralized
             Console.WriteLine("passwd opeend");
 
             List<UserInfoClearText> result = new List<UserInfoClearText>();
-            int count = 0;
-            List<string> words = new List<string>();
 
-            using (FileStream fs = new FileStream("webster-dictionary.txt", FileMode.Open, FileAccess.Read))
-            using (StreamReader dictionary = new StreamReader(fs))
+            string[] fileChunks = Directory.GetFiles("./Chunks/", "chunk*.txt");
+
+            for (int i = 0; i < fileChunks.Length; i++)
             {
-                while (!dictionary.EndOfStream)
+                using (FileStream fs = new FileStream(fileChunks[i], FileMode.Open, FileAccess.Read))
+                using (StreamReader dictionary = new StreamReader(fs))
                 {
-                    count++;
-                    if (count % 10000 != 0)
+                    while (!dictionary.EndOfStream)
                     {
-                        words.Add(dictionary.ReadLine());
-                        Console.WriteLine("Checked {0} words so far, found {1} passwords", count, result.Count);
-                    }
-                    else
-                    {
+                        String dictionaryEntry = dictionary.ReadLine();
+                        IEnumerable<UserInfoClearText> partialResult = CheckWordWithVariations(dictionaryEntry, userInfos);
+                        result.AddRange(partialResult);
+                        if (!Directory.Exists("./Results"))
+                        {
+                            Directory.CreateDirectory("./Results/");
+                        }
 
-                        File.WriteAllText($"./Chunks/chunk{count / 10000}.txt", string.Join(Environment.NewLine, words));
-                        words = new List<string>();
-                        Console.WriteLine("should add to chunk");
+                        File.WriteAllText($"./Results/result2.txt", string.Join(Environment.NewLine, result));
                     }
-
-                    //String dictionaryEntry = dictionary.ReadLine();
-                    //IEnumerable<UserInfoClearText> partialResult = CheckWordWithVariations(dictionaryEntry, userInfos);
-                    //result.AddRange(partialResult);
                 }
             }
 
